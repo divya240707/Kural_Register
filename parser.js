@@ -35,7 +35,13 @@ const NUM = "(\\d+(?:\\.\\d+)?)";
 const UNITS = {
   weight: "kgs?|kilos?|kilograms?|கிலோகிராம்|கிலோ",
   height: "cm|centimet(?:er|re)s?|செ\\.?மீ|சென்டி\\s?மீட்டர்|செண்டி\\s?மீட்டர்",
-  age: "months?|mos?|மாதங்கள்|மாதம்|மாசம்|மாத"
+  age: "months?|mos?|மாதங்கள்|மாதம்|மாசம்|மாத",
+  years: "years?|yrs?|ஆண்டுகள்|ஆண்டு"
+};
+const KEYWORDS = {
+  age: "\\bage\\b|வயது",
+  weight: "\\bweight\\b|\\bwt\\b|எடை",
+  height: "\\bheight\\b|\\bht\\b|\\blength\\b|உயரம்"
 };
 
 const isWord = token => token !== undefined && Object.hasOwn(WORDS, token);
@@ -68,20 +74,83 @@ function toDigits(text) {
   return out.join(" ").replace(/(\d+) \. (\d+)/g, "$1.$2");
 }
 
-function find(s, units) {
-  const m = s.match(new RegExp(NUM + "\\s*(?:" + units + ")", "i"));
-  return m ? parseFloat(m[1]) : null;
+const TAPE = { red: 11, yellow: 12, green: 13 };
+const COLOURS = [[/red|சிவப்பு/, "red"], [/yellow|மஞ்சள்/, "yellow"], [/green|பச்சை/, "green"]];
+const ARM = "(?:\\bmuac\\b|\\barm\\b|\\btape\\b|கை சுற்றளவு)";
+const NAME_NOISE = /\b(age|weight|wt|height|ht|length)\b|வயது|எடை|உயரம்/g;
+const SEX_WORDS = /\b(boy|male|girl|female)\b|ஆண்(?!டு)|பெண்(?!டு)/g;
+
+function sexFrom(s) {
+  if (/\b(boy|male)\b|ஆண்(?!டு)/.test(s)) return "M";
+  if (/\b(girl|female)\b|பெண்(?!டு)/.test(s)) return "F";
+  return null;
+}
+
+function tapeFrom(s) {
+  const hit = COLOURS.find(([re]) => re.test(s));
+  return hit ? hit[1] : null;
+}
+
+function muacFrom(s) {
+  const n = s.match(/\d+(?:\.\d+)?/);
+  if (n) return { muac: parseFloat(n[0]), tape: null };
+  const tape = tapeFrom(s);
+  return tape ? { muac: TAPE[tape], tape } : null;
+}
+
+function takeArm(s) {
+  const unit = "(?:\\s*(?:cm|centimet\\w*|செ\\.?மீ|சென்டி\\s?மீட்டர்))?";
+  const byNumber = s.match(new RegExp(ARM + "[^\\d]{0,20}(\\d+(?:\\.\\d+)?)" + unit));
+  if (byNumber) return { arm: { muac: parseFloat(byNumber[1]), tape: null }, rest: s.replace(byNumber[0], " ") };
+  const byColour = s.match(new RegExp(ARM + "[^\\d]{0,20}?(red|yellow|green|சிவப்பு|மஞ்சள்|பச்சை)"));
+  if (byColour) return { arm: muacFrom(byColour[1]), rest: s.replace(byColour[0], " ") };
+  return { arm: null, rest: s };
+}
+
+function take(state, units) {
+  const m = state.s.match(new RegExp(NUM + "\\s*(?:" + units + ")", "i"));
+  if (!m) return null;
+  state.s = state.s.replace(m[0], " ");
+  return parseFloat(m[1]);
+}
+
+function takeKeyword(state, words) {
+  const m = state.s.match(new RegExp("(?:" + words + ")\\D{0,12}" + NUM, "i"));
+  if (!m) return null;
+  state.s = state.s.replace(m[0], " ");
+  return parseFloat(m[1]);
+}
+
+function takeAge(state) {
+  const years = take(state, UNITS.years);
+  const months = take(state, UNITS.age);
+  if (years === null && months === null) return takeKeyword(state, KEYWORDS.age);
+  return Math.round((years || 0) * 12 + (months || 0));
 }
 
 function parseEntry(text) {
-  const s = toDigits(text);
-  const name = s.split(/\d/)[0].replace(/[,.]/g, " ").trim().split(/\s+/).slice(0, 2).join(" ");
-  return {
+  const { arm, rest } = takeArm(toDigits(text));
+  const name = rest.replace(SEX_WORDS, " ").replace(NAME_NOISE, " ").split(/\d/)[0].replace(/[,.]/g, " ").trim().split(/\s+/).slice(0, 2).join(" ");
+  const state = { s: rest };
+  const out = {
     name: name ? name.replace(/^./, c => c.toUpperCase()) : null,
-    age: find(s, UNITS.age),
-    weight: find(s, UNITS.weight),
-    height: find(s, UNITS.height)
+    sex: sexFrom(rest),
+    age: takeAge(state),
+    weight: take(state, UNITS.weight),
+    height: take(state, UNITS.height),
+    muac: arm ? arm.muac : undefined,
+    tape: arm ? arm.tape : null,
+    notes: []
   };
+  if (out.weight === null) out.weight = takeKeyword(state, KEYWORDS.weight);
+  if (out.height === null) out.height = takeKeyword(state, KEYWORDS.height);
+  const left = (state.s.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+  const missing = ["age", "weight", "height"].filter(k => out[k] === null);
+  if (missing.length && left.length === missing.length) {
+    missing.forEach((k, i) => { out[k] = left[i]; });
+    out.notes.push("Units were missing, so the numbers were read in this order: " + missing.join(", "));
+  }
+  return out;
 }
 
 function plausibleRanges(ageMonths) {
@@ -106,4 +175,4 @@ function check(entry) {
     .map(f => ({ field: f, value: entry[f], guess: suggest(entry[f], ranges[f]) }));
 }
 
-if (typeof module !== "undefined") module.exports = { toDigits, parseEntry, check };
+if (typeof module !== "undefined") module.exports = { toDigits, parseEntry, check, sexFrom, muacFrom };
