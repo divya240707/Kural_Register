@@ -1,4 +1,4 @@
-const CACHE = "kural-v5";
+const CACHE = "kural-v7-referral-append";
 const FILES = ["./", "index.html", "style.css", "parser.js", "growth.js", "who-tables.js", "app.js", "offline.js", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
