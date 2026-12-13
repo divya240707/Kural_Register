@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const T = {
-  ta: {speak:"பேசுங்கள்",listening:"கேட்கிறேன்…",save:"சேமி",retry:"மீண்டும்",register:"பதிவேடு",online:"இணையம் உள்ளது",offline:"இணையம் இல்லை",waiting:"ஏற்றுமதிக்காக காத்திருக்கிறது",synced:"ஏற்றுமதி ஆனது",export:"CSV ஆக ஏற்றுமதி செய்",needNet:"குரலுக்கு இணையம் தேவை. தட்டச்சு செய்யவும்",sample:"மாதிரி வாக்கியம்",send:"அனுப்பு",name:"குழந்தை",age:"வயது (மாதம்)",weight:"எடை (கிலோ)",height:"உயரம் (செ.மீ)",saved:"சேமிக்கப்பட்டது",which:"எது தவறு? பெயர், வயது, எடை அல்லது உயரம் என்று சொல்லுங்கள். அல்லது ரத்து செய் என்று சொல்லுங்கள்",why:"எப்படி முடிவு செய்யப்பட்டது",sex:"பாலினம்",boy:"ஆண்",girl:"பெண்",muac:"கை சுற்றளவு (செ.மீ)",oedema:"இரு கால் வீக்கம்",yes:"ஆம்",no:"இல்லை",wfa:"வயதுக்கு ஏற்ற எடை",lhfa:"வயதுக்கு ஏற்ற உயரம்",wfh:"உயரத்திற்கு ஏற்ற எடை",askMuac:"கை சுற்றளவு எவ்வளவு? எண் அல்லது டேப்பின் நிறம் (சிவப்பு, மஞ்சள், பச்சை) சொல்லுங்கள். வேண்டாம் என்றால் தவிர் என்று சொல்லுங்கள்",askOedema:"இரண்டு கால்களிலும் வீக்கம் இருக்கிறதா? ஆம் அல்லது இல்லை",sam_severe:"கடுமையான ஊட்டச்சத்து குறைபாடு இருக்கலாம். மேற்பார்வையாளருக்குத் தெரிவித்து, சுகாதார நிலையத்திற்கு அனுப்பவும்",sam_moderate:"மிதமான ஊட்டச்சத்து குறைபாடு இருக்கலாம். மேற்பார்வையாளருக்குத் தெரிவிக்கவும்",screening:"இது உதவிக் கருவி மட்டுமே. சுகாதார பணியாளர் முடிவு செய்வார்",all:"குழந்தையின் பெயர், வயது, எடை, உயரத்தைச் சொல்லுங்கள்",nospeech:"இந்த உலாவியில் குரல் இல்லை. தட்டச்சு செய்யவும்.",type:"இங்கே தட்டச்சு செய்யவும்",months:"மாதம்",kilos:"கிலோ",cm:"சென்டிமீட்டர்",right:"சரியா?",missing:f=>({name:"குழந்தை பெயரை",age:"வயதை",weight:"எடையை",height:"உயரத்தை",sex:"பாலினத்தை"})[f]+" மீண்டும் சொல்லுங்கள்",mean:(a,b)=>`${a} ஆ, ${b} ஆ? அப்படியே வைக்க ${a} என மீண்டும் சொல்லுங்கள்`,check:v=>`${v} வழக்கத்திற்கு மாறாக உள்ளது. அப்படியே வைக்க ${v} என மீண்டும் சொல்லுங்கள், அல்லது சரியான மதிப்பைச் சொல்லுங்கள்`,again:f=>({weight:"எடையை",height:"உயரத்தை"})[f]+" மீண்டும் சொல்லுங்கள்"},
-  en: {speak:"Speak",listening:"Listening…",save:"Save",retry:"Retry",register:"Register",online:"Online",offline:"Offline",waiting:"waiting to export",synced:"exported",export:"Export CSV",needNet:"Voice needs internet. Please type.",sample:"Try a sample sentence",send:"Send",name:"Child",age:"Age (months)",weight:"Weight (kg)",height:"Height (cm)",saved:"Saved",which:"Which is wrong? Say name, age, weight or height. Or say cancel to start again.",why:"How the app decided",sex:"Sex",boy:"Boy",girl:"Girl",muac:"Arm (MUAC, cm)",oedema:"Swelling, both feet",yes:"Yes",no:"No",wfa:"Weight for age",lhfa:"Height for age",wfh:"Weight for height",askMuac:"Arm measurement? Say a number, or the tape colour: red, yellow or green. Say skip to skip.",askOedema:"Is there swelling in both feet? Yes or no.",sam_severe:"Possible severe malnutrition. Tell your supervisor and refer to the health facility",sam_moderate:"Possible moderate malnutrition. Tell your supervisor",screening:"Screening help only. A health worker decides.",all:"Please say the child's name, age, weight and height",nospeech:"Voice is not available in this browser. Type instead.",type:"Type here",months:"months",kilos:"kilos",cm:"centimetres",right:"Correct?",missing:f=>`Please say the ${f} again`,mean:(a,b)=>`Did you mean ${a} or ${b}? Say ${a} again to keep it.`,check:v=>`${v} looks unusual. Say ${v} again to keep it, or say the right value.`,again:f=>`Please say the ${f} again`}
+  ta: {speak:"பேசுங்கள்",listening:"கேட்கிறேன்…",save:"சேமி",retry:"மீண்டும்",register:"பதிவேடு",online:"இணையம் உள்ளது",offline:"இணையம் இல்லை",waiting:"ஏற்றுமதிக்காக காத்திருக்கிறது",synced:"ஏற்றுமதி ஆனது",export:"CSV ஆக ஏற்றுமதி செய்",needNet:"குரலுக்கு இணையம் தேவை. தட்டச்சு செய்யவும்",sample:"மாதிரி வாக்கியம்",send:"அனுப்பு",name:"குழந்தை",age:"வயது (மாதம்)",weight:"எடை (கிலோ)",height:"உயரம் (செ.மீ)",saved:"சேமிக்கப்பட்டது",why:"எப்படி முடிவு செய்யப்பட்டது",sex:"பாலினம்",boy:"ஆண்",girl:"பெண்",muac:"கை சுற்றளவு (செ.மீ)",oedema:"இரு கால் வீக்கம்",yes:"ஆம்",no:"இல்லை",wfa:"வயதுக்கு ஏற்ற எடை",lhfa:"வயதுக்கு ஏற்ற உயரம்",wfh:"உயரத்திற்கு ஏற்ற எடை",askMuac:"கை சுற்றளவு எவ்வளவு? எண் அல்லது டேப்பின் நிறம் (சிவப்பு, மஞ்சள், பச்சை) சொல்லுங்கள். வேண்டாம் என்றால் தவிர் என்று சொல்லுங்கள்",askOedema:"இரண்டு கால்களிலும் வீக்கம் இருக்கிறதா? ஆம் அல்லது இல்லை",sam_severe:"கடுமையான ஊட்டச்சத்து குறைபாடு இருக்கலாம். மேற்பார்வையாளருக்குத் தெரிவித்து, சுகாதார நிலையத்திற்கு அனுப்பவும்",sam_moderate:"மிதமான ஊட்டச்சத்து குறைபாடு இருக்கலாம். மேற்பார்வையாளருக்குத் தெரிவிக்கவும்",screening:"இது உதவிக் கருவி மட்டுமே. சுகாதார பணியாளர் முடிவு செய்வார்",all:"குழந்தையின் பெயர், வயது, எடை, உயரத்தைச் சொல்லுங்கள்",nospeech:"இந்த உலாவியில் குரல் இல்லை. தட்டச்சு செய்யவும்.",type:"இங்கே தட்டச்சு செய்யவும்",months:"மாதம்",kilos:"கிலோ",cm:"சென்டிமீட்டர்",right:"சரியா?",missing:f=>({name:"குழந்தை பெயரை",age:"வயதை",weight:"எடையை",height:"உயரத்தை",sex:"பாலினத்தை"})[f]+" மீண்டும் சொல்லுங்கள்",mean:(a,b)=>`${a} ஆ, ${b} ஆ? அப்படியே வைக்க ${a} என மீண்டும் சொல்லுங்கள்`,check:v=>`${v} வழக்கத்திற்கு மாறாக உள்ளது. அப்படியே வைக்க ${v} என மீண்டும் சொல்லுங்கள், அல்லது சரியான மதிப்பைச் சொல்லுங்கள்`,again:f=>({weight:"எடையை",height:"உயரத்தை"})[f]+" மீண்டும் சொல்லுங்கள்"},
+  en: {speak:"Speak",listening:"Listening…",save:"Save",retry:"Retry",register:"Register",online:"Online",offline:"Offline",waiting:"waiting to export",synced:"exported",export:"Export CSV",needNet:"Voice needs internet. Please type.",sample:"Try a sample sentence",send:"Send",name:"Child",age:"Age (months)",weight:"Weight (kg)",height:"Height (cm)",saved:"Saved",why:"How the app decided",sex:"Sex",boy:"Boy",girl:"Girl",muac:"Arm (MUAC, cm)",oedema:"Swelling, both feet",yes:"Yes",no:"No",wfa:"Weight for age",lhfa:"Height for age",wfh:"Weight for height",askMuac:"Arm measurement? Say a number, or the tape colour: red, yellow or green. Say skip to skip.",askOedema:"Is there swelling in both feet? Yes or no.",sam_severe:"Possible severe malnutrition. Tell your supervisor and refer to the health facility",sam_moderate:"Possible moderate malnutrition. Tell your supervisor",screening:"Screening help only. A health worker decides.",all:"Please say the child's name, age, weight and height",nospeech:"Voice is not available in this browser. Type instead.",type:"Type here",months:"months",kilos:"kilos",cm:"centimetres",right:"Correct?",missing:f=>`Please say the ${f} again`,mean:(a,b)=>`Did you mean ${a} or ${b}? Say ${a} again to keep it.`,check:v=>`${v} looks unusual. Say ${v} again to keep it, or say the right value.`,again:f=>`Please say the ${f} again`}
 };
 const SAMPLES = {
   ta: ["Arun, 14 மாதம், 8.2 கிலோ, 71 சென்டிமீட்டர்", "Arun, 14 மாதம், 18.2 கிலோ, 71 சென்டிமீட்டர்"],
@@ -10,14 +10,12 @@ const SAMPLES = {
 const YES = /\b(yes|yeah|ok|okay|correct|save|aamaa|aama)\b|ஆமா|ஆம்|சரி|சேமி/i;
 const KEEP = /\b(keep|same|as is)\b|அப்படியே|அதே/i;
 const SKIP = /\b(skip|none|later)\b|தவிர்|வேண்டாம்/i;
-const NO = /\b(no|nope|illai|wrong)\b|இல்லை|வேண்டாம்|தவறு/i;
-const CANCEL = /\b(cancel|discard|restart|again)\b|ரத்து|முதலில்/i;
-const FIELD_WORDS = [["name", /\bname\b|பெயர்/i], ["age", /\bage\b|months?|வயது|மாதம்/i], ["weight", /weight|kilo|kg|எடை|கிலோ/i], ["height", /height|length|cm|உயரம்|செ\.?மீ/i], ["sex", /\bsex\b|\bboy\b|\bgirl\b|பாலினம்|ஆண்|பெண்/i], ["muac", /muac|\barm\b|கை/i]];
-const fieldFrom = s => { const hit = FIELD_WORDS.find(([, re]) => re.test(s)); return hit ? hit[0] : null; };
+const NO = /\b(no|nope|illai|wrong)\b|இல்லை|வேண்டாம்/i;
 const SEED = [["Meena",8,7.4,68],["Karthik",22,10.6,81],["Divya",35,12.9,92],["Sanjay",5,6.8,63],["Lakshmi",48,15.1,101]]
   .map(([name,age,weight,height],i) => ({id:i+1,name,age,weight,height,date:"2026-11-24",synced:true}));
 
 let lang = "ta", online = true, pending = null, awaiting = null, asking = null, sampleIdx = 0;
+let correcting = false;
 let entries = load();
 
 function load() {
@@ -53,10 +51,37 @@ function render() {
 }
 
 const FIELDS = ["name", "age", "weight", "height"];
+const CORRECTION_FIELDS = {
+  "name": "name",
+  "பெயர்": "name",
+  "age": "age",
+  "வயது": "age",
+  "weight": "weight",
+  "எடை": "weight",
+  "height": "height",
+  "உயரம்": "height",
+  "sex": "sex",
+  "பாலினம்": "sex",
+  "muac": "muac",
+  "oedema": "oedema"
+};
+function correctionField(text) {
+  const value = text.toLowerCase().trim();
+
+  for (const [word, field] of Object.entries(CORRECTION_FIELDS)) {
+    if (value.includes(word.toLowerCase())) return field;
+  }
+
+  return null;
+}
 const needed = () => typeof WHO === "undefined" ? FIELDS : [...FIELDS, "sex"];
 const missingFields = () => needed().filter(f => pending[f] === null || pending[f] === undefined || pending[f] === "");
 const nextExtra = () => pending.muac === undefined ? "muac" : pending.oedema === undefined ? "oedema" : null;
-const reask = f => f === "muac" ? t("askMuac") : f === "oedema" ? t("askOedema") : t("missing")(f);
+const reask = f =>
+  f === "muac" ? t("askMuac") :
+  f === "oedema" ? t("askOedema") :
+  f === "sex" ? (lang === "ta" ? "பாலினம் ஆணா அல்லது பெண்ணா?" : "Is the child a boy or a girl?") :
+  t("missing")(f);
 const show = (k, v) => k === "sex" ? t(v === "M" ? "boy" : "girl") : v === null || v === undefined ? "—" : esc(v);
 const numbersIn = s => (s.match(/\d+(?:\.\d+)?/g) || []).map(Number);
 
@@ -127,16 +152,25 @@ function handle(text) {
   const s = toDigits(text);
   const nums = numbersIn(s);
   $("heard").textContent = `“${text}”`;
-  if (pending && nums.length < 3) {
-    if (asking === "which") {
-      if (CANCEL.test(s)) { pending = null; asking = null; awaiting = null; $("status").textContent = ""; return render(); }
-      const field = fieldFrom(s);
+  if (pending && (nums.length < 3 || (!awaiting && !asking && NO.test(s)))) {
+      if (!awaiting && !asking && NO.test(s)) {
+      correcting = true;
+      return say(lang === "ta"
+    ? "எந்த விவரத்தை மாற்ற வேண்டும்? பெயர், வயது, எடை, உயரம், பாலினம், MUAC அல்லது வீக்கம் என்று சொல்லுங்கள்."
+    : "Which detail should I change? Say name, age, weight, height, sex, MUAC or oedema.");
+    }
+        if (correcting) {
+      const field = correctionField(s);
+
       if (field) {
-        const numeric = ["age", "weight", "height"].includes(field);
-        pending[field] = numeric && nums.length === 1 ? nums[0] : field === "muac" ? undefined : null;
-        return confirmEntry();
+        correcting = false;
+        asking = field;
+        return say(reask(field));
       }
-      return say(t("which"));
+
+      return say(lang === "ta"
+        ? "எந்த விவரத்தை மாற்ற வேண்டும்? பெயர், வயது, எடை, உயரம், பாலினம், MUAC அல்லது வீக்கம் என்று சொல்லுங்கள்."
+        : "Which detail should I change? Say name, age, weight, height, sex, MUAC or oedema.");
     }
     if (asking === "sex") { const v = sexFrom(s); if (v) { pending.sex = v; return confirmEntry(); } }
     if (asking === "muac") {
@@ -155,7 +189,7 @@ function handle(text) {
       if (NO.test(s)) { pending[awaiting.field] = null; return confirmEntry(); }
       if (nums.length === 1) { pending[awaiting.field] = nums[0]; return confirmEntry(); }
     }
-    if (asking === "name" && !nums.length) { pending.name = text.replace(/[.,]/g, "").trim().split(/\s+/).slice(0, 4).join(" "); return confirmEntry(); }
+    if (asking === "name" && !nums.length) { pending.name = text.replace(/[.,]/g, "").trim().split(/\s+/).slice(0, 2).join(" "); return confirmEntry(); }
     if (asking && !["name", "sex", "oedema"].includes(asking) && nums.length === 1) { pending[asking] = nums[0]; return confirmEntry(); }
     const fix = s.match(/(weight|எடை|height|உயரம்|age|வயது)\D*(\d+(?:\.\d+)?)/);
     if (fix) {
@@ -164,14 +198,13 @@ function handle(text) {
       return confirmEntry();
     }
     if (!asking && !awaiting && YES.test(s)) return saveEntry();
-    if (NO.test(s)) { asking = "which"; awaiting = null; return say(t("which")); }
     if (asking) return say(reask(asking));
     if (awaiting) return say(promptFor(awaiting));
   }
-  if (!nums.length) return say(t("all"));
-  pending = parseEntry(text);
-  pending.heard = text;
-  confirmEntry();
+  correcting = false;
+pending = parseEntry(text);
+pending.heard = text;
+confirmEntry();
 }
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
