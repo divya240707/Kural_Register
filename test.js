@@ -1,24 +1,33 @@
-const { parseEntry, check } = require("./parser.js");
-const cases = [
-  "அரவிந்த் 24 மாதம் அம்பத்தி எட்டு புள்ளி ஐந்து கிலோ நூத்தி எழுபத்தி ரெண்டு சென்டிமீட்டர்",
-  "ஆரவ் 15 மாதம் 8.7 கிலோ எழுவத்தி ஐந்து சென்டிமீட்டர்.",
-  "அருண் பதினான்கு மாதம் எட்டு புள்ளி இரண்டு கிலோ எழுபத்தி ஒன்று சென்டிமீட்டர்",
-  "Meena, 20 மாதம், 9 கிலோ, 80 செ.மீ",
-  "Arun, 14 months, 8.2 kg, 71 cm",
-  "Arun, fourteen months, eight point two kilos, seventy one centimetres",
-  "Arun, 14 மாதம், 18.2 கிலோ, 71 சென்டிமீட்டர்",
-  "Arun, ௧௪ மாதம், ௮.௨ கிலோ, ௭௧ செ.மீ",
-  "Meena, 8 months, 7.4 kg"
-];
-for (const c of cases) {
-  const e = parseEntry(c);
-  const complete = ["name", "age", "weight", "height"].every(f => e[f] !== null);
-  console.log(JSON.stringify(e), complete ? JSON.stringify(check(e)) : "incomplete");
-}
-
-const { samCheck } = require("./growth.js");
-const sam = [[0, 11, false], [0, 12.2, false], [0, 13, true], [-3.5, 13, false], [0, 13, false]];
-console.log(sam.map(a => samCheck(...a).level).join(", "));
-for (const c of ["Arun boy 14 months 8.2 kg 71 cm", "Meena girl 20 months 9 kg 80 cm muac 12.3 cm", "Kavin 12 months 6.5 kg 70 cm arm red"]) console.log(JSON.stringify(parseEntry(c)));
-
-for (const c of ["Arun boy 14 8.2 71", "Arun weight 8.2 height 71 age 14 months", "Meena 1 year 2 months 9 kg 80 cm", "Ravi 14 months, 8.2 kilos"]) console.log(JSON.stringify(parseEntry(c)));
+const assert = require("node:assert/strict");
+const {parseEntry,check} = require("./parser.js");
+const {samCheck,adjustedSize} = require("./growth.js");
+const care = require("./due.js");
+const voice = require("./due-voice.js");
+let total=0;
+function test(name,fn){fn();total++;console.log("PASS",name);}
+test("English child parsing",()=>{const e=parseEntry("Nilan boy 14 months 8.2 kg 71 cm");assert.deepEqual([e.name,e.sex,e.age,e.weight,e.height],["Nilan","M",14,8.2,71]);});
+test("Tamil digits and multi-part name",()=>{const e=parseEntry("ஸ்ரீநிதி லட்சுமி கார்த்திகா ௧௫ மாதம் 8.5 கிலோ 72 செ.மீ பெண்");assert.deepEqual([e.name,e.age,e.weight,e.height],["ஸ்ரீநிதி லட்சுமி கார்த்திகா",15,8.5,72]);});
+test("Implausible weight flagged",()=>assert(check(parseEntry("Arun 14 months 18.2 kg 71 cm")).some(x=>x.field==="weight")));
+test("Screening severe MUAC",()=>assert.equal(samCheck(0,11.2,false,14).level,"severe"));
+test("Screening moderate MUAC",()=>assert.equal(samCheck(0,12.2,false,14).level,"moderate"));
+test("Screening oedema",()=>assert.equal(samCheck(0,13,true,14).level,"severe"));
+test("Screening WHZ",()=>assert.equal(samCheck(-3.5,13,false,14).level,"severe"));
+test("Screening no acute flag",()=>assert.equal(samCheck(0,13,false,14).level,"none"));
+test("Screening missing MUAC",()=>assert.equal(samCheck(0,null,false,14).level,"incomplete"));
+test("Screening outside MUAC age scope",()=>assert.equal(samCheck(0,11.2,false,5).level,"review"));
+const register=[{id:1,name:"Demo Nilan",sam:"severe",screeningVersion:"phase1",date:"2026-12-13"},{id:2,name:"Demo Meena",sam:"none",screeningVersion:"phase1"},{id:3,name:"Old example",sam:"severe"}];
+const state=[{id:"ref:1",auto:true,recordId:"1",status:"scheduled",date:"2026-12-14"},{id:"manual:1",auto:false,name:"Demo Name",type:"anc",status:"complete",date:"2026-12-11"}];
+test("Auto-referral uses only eligible upgraded records",()=>assert.deepEqual(care.derive(register,[]).map(x=>x.id),["ref:1"]));
+test("No invented appointment date",()=>assert.equal(care.derive(register,[])[0].date,""));
+test("Re-render preserves status and avoids duplicate",()=>{const a=care.derive(register,state);assert.equal(a.filter(x=>x.id==="ref:1").length,1);assert.equal(a.find(x=>x.id==="ref:1").status,"scheduled");assert.equal(a.find(x=>x.id==="ref:1").date,"2026-12-14");});
+test("Deleted source no longer displays follow-up",()=>assert(!care.derive(register.slice(1),state).some(x=>x.id==="ref:1")));
+test("Completed appointment is excluded from open",()=>{const c=care.counts(care.derive(register,state),"2026-12-13","2026-12-19");assert.deepEqual([c.open,c.complete,c.week],[1,1,1]);});
+test("Unscheduled referral counted without overdue",()=>{const c=care.counts(care.derive(register,[]),"2026-12-13","2026-12-19");assert.deepEqual([c.unscheduled,c.overdue],[1,0]);});
+test("Date validation",()=>{assert(care.validDate("2028-02-29"));assert(!care.validDate("2026-02-29"));assert(!care.validDate("2026-13-01"));});
+test("English voice appointment",()=>assert.deepEqual(voice.parseDraft("Meena, vaccination, 15 December 2026"),{name:"Meena",type:"vaccination",date:"2026-12-15"}));
+test("Tamil voice appointment",()=>assert.deepEqual(voice.parseDraft("மீனா, தடுப்பூசி, ௧௫ டிசம்பர் ௨௦௨௬"),{name:"மீனா",type:"vaccination",date:"2026-12-15"}));
+test("No inferred age-to-appointment date",()=>assert.equal(voice.parseDate("6 weeks old"),null));
+test("Invalid date rejected",()=>assert.equal(voice.parseDate("31 February 2026"),null));
+test("Tamil and English read-only commands",()=>{assert.equal(voice.queryKind("இன்று என்ன செய்ய வேண்டும்?"),"today");assert.equal(voice.queryKind("Show overdue tasks"),"overdue");assert.equal(voice.queryKind("Show pending referrals"),"referral");});
+test("Ordinary registration not treated as command",()=>assert.equal(voice.queryKind("Meena girl 15 months 8 kg 72 cm"),null));
+console.log(total+" assertions passed.");

@@ -1,175 +1,84 @@
-/* due-voice.js - speak instead of type in the "Due this week" form.
-   Load AFTER due.js:  <script src="due.js"></script>
-                       <script src="due-voice.js"></script>
-   Examples:  "Meena, child, born 1 November 2026"
-              "Meena, child, 6 weeks"          (age -> date of birth)
-              "Kavitha, pregnant, 12 weeks"    (weeks -> LMP date)
-              "Lakshmi, lactating, delivered 20 days ago"
-   It FILLS the form and reads it back; the worker taps Add to confirm. */
-(function () {
-  var form = document.getElementById("dueForm");
-  if (!form) return;
-
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var $ = function (id) { return document.getElementById(id); };
-  var lang = function () { return ($("lang") && $("lang").value) || "ta"; };
-
-  var L = {
-    ta: { mic: "🎤 பேசு", stop: "⏹ நிறுத்து", listen: "கேட்கிறேன்…", heard: "கேட்டது: ",
-      noName: "பெயர் கிடைக்கவில்லை. ", noDate: "தேதி கிடைக்கவில்லை. ",
-      ok: "சரிபார்த்து சேர் அழுத்தவும்.", nosr: "இந்த உலாவியில் குரல் வசதி இல்லை (Chrome/Edge பயன்படுத்தவும்).",
-      denied: "மைக் அனுமதி தேவை.", none: "எதுவும் கேட்கவில்லை, மீண்டும் முயற்சிக்கவும்.",
-      hint: "எ.கா: \"மீனா, குழந்தை, 6 வாரம்\" அல்லது \"கவிதா, கர்ப்பிணி, 12 வாரம்\"",
-      types: { child: "குழந்தை", pregnant: "கர்ப்பிணி", lactating: "பாலூட்டும் தாய்" }, tts: "ta-IN", rec: "ta-IN" },
-    en: { mic: "🎤 Speak", stop: "⏹ Stop", listen: "Listening…", heard: "Heard: ",
-      noName: "Name not found. ", noDate: "Date not found. ",
-      ok: "Check and tap Add.", nosr: "Voice is not supported in this browser (use Chrome or Edge).",
-      denied: "Microphone permission is needed.", none: "Nothing heard, please try again.",
-      hint: "Say: \"Meena, child, 6 weeks\" or \"Kavitha, pregnant, 12 weeks\"",
-      types: { child: "child", pregnant: "pregnant", lactating: "lactating mother" }, tts: "en-IN", rec: "en-IN" }
+/* Kural Care Loop voice: read-only task queries and explicit appointment-date drafts. */
+(function(){
+  "use strict";
+  const words={
+    open:/^(?:show (?:all )?(?:open|pending) tasks|how many (?:open|pending) tasks(?: are there)?|what are my pending tasks|நிலுவை பணிகள்|நிலுவை பணிகள் எத்தனை|எத்தனை பணிகள் நிலுவையில் உள்ளன)[.!?\s]*$/i,
+    today:/^(?:show (?:today's|todays|today) tasks|what is due today|what should i do today|இன்று என்ன செய்ய வேண்டும்|இன்று செய்ய வேண்டியவை|இன்றைய பணிகள்)[.!?\s]*$/i,
+    week:/^(?:show (?:this week'?s?|weekly) tasks|what is due this week|இந்த வாரம் என்ன செய்ய வேண்டும்|இந்த வாரப் பணிகள்|இந்த வாரம் செய்ய வேண்டியவை)[.!?\s]*$/i,
+    overdue:/^(?:show overdue tasks|how many overdue tasks|தாமதமான பணிகள்|தாமதமான பணிகளைக் காட்டு)[.!?\s]*$/i,
+    referral:/^(?:show pending referrals|how many (?:referrals|follow-ups) are pending|how many pending referrals|பரிந்துரை நிலுவை|யாருக்கு பரிந்துரை நிலுவையில் உள்ளது|பரிந்துரை நிலுவை எத்தனை)[.!?\s]*$/i
   };
-  var t = function () { return L[lang()] || L.en; };
-
-  // ---- parsing ----
-  var TD = "௦௧௨௩௪௫௬௭௮௯";
-  function norm(s) {
-    return s.replace(/[௦-௯]/g, function (c) { return TD.indexOf(c); }).toLowerCase();
+  function queryKind(raw){const s=String(raw||"").trim().replace(/\s+/g," ");return Object.keys(words).find(k=>words[k].test(s))||null;}
+  const months=["january|jan|ஜனவரி","february|feb|பிப்ரவரி","march|mar|மார்ச்","april|apr|ஏப்ரல்","may|மே","june|jun|ஜூன்","july|jul|ஜூலை","august|aug|ஆகஸ்ட்","september|sep|செப்டம்பர்","october|oct|அக்டோபர்","november|nov|நவம்பர்","december|dec|டிசம்பர்"];
+  const norm=s=>String(s||"").replace(/[௦-௯]/g,c=>"௦௧௨௩௪௫௬௭௮௯".indexOf(c));
+  function valid(y,m,d){const x=new Date(y,m-1,d);return y>=1900&&y<=9999&&x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===d?String(y)+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"):null;}
+  function parseDate(raw){
+    const s=norm(raw).toLowerCase();let m=s.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+    if(m)return valid(+m[1],+m[2],+m[3]);
+    m=s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+    if(m)return valid(+m[3],+m[2],+m[1]);
+    m=s.match(/(\d{1,2})\s*(?:st|nd|rd|th)?\s+([a-z\u0B80-\u0BFF]+)\s+(\d{4})/);
+    if(m){const month=months.findIndex(x=>x.split("|").includes(m[2])); if(month>=0)return valid(+m[3],month+1,+m[1]);}
+    return null; // No inferred appointment dates from age, pregnancy, or relative phrases.
   }
-  var MONTHS = [
-    "jan|ஜனவரி", "feb|பிப்ரவரி|பிப்", "mar|மார்ச்", "apr|ஏப்ரல்", "may|மே", "jun|ஜூன்",
-    "jul|ஜூலை", "aug|ஆகஸ்ட்", "sep|செப்டம்பர்|செப்", "oct|அக்டோபர்", "nov|நவம்பர்", "dec|டிசம்பர்"
+  const category=[
+    ["vaccination",/\bvaccin(?:e|ation)\b|தடுப்பூசி/i],
+    ["anc",/\banc\b|antenatal|கர்ப்ப பரிசோதனை/i],
+    ["ration",/\bration\b|take.home ration|ரேஷன்|உணவு/i],
+    ["other",/\bother\b|appointment|சந்திப்பு/i]
   ];
-  function monthIndex(word) {
-    for (var i = 0; i < 12; i++) {
-      var p = MONTHS[i].split("|");
-      for (var j = 0; j < p.length; j++) {
-        var isEn = /^[a-z]+$/.test(p[j]);
-        if (isEn ? word.indexOf(p[j]) === 0 : word.indexOf(p[j]) !== -1) return i;
+  function parseDraft(raw){
+    const s=norm(raw), cat=category.find(([,re])=>re.test(s)), match=cat&&s.match(cat[1]);
+    const name=match?s.slice(0,match.index).replace(/[,\s]+$/,"").trim():"";
+    return {name,type:cat?cat[0]:null,date:parseDate(s)};
+  }
+  if(typeof module!=="undefined"&&module.exports){module.exports={queryKind,parseDate,parseDraft};return;}
+  const $=id=>document.getElementById(id), form=$("dueForm");if(!form)return;
+  const isTamil=()=>$("lang").value==="ta";
+  const msg={
+    en:{mic:"Speak appointment or task query",stop:"Stop listening",listen:"Listening…",hint:"Say: Meena, vaccination, 15 December 2026 — use a confirmed appointment date. Or say: Show overdue tasks.",missing:"Name, appointment type or explicit date missing. Check and enter the details. No appointment was saved.",check:"Check the name, task and date, then tap Add appointment. Nothing saved yet.",net:"Voice requires connectivity; use text input.",unavailable:"Speech recognition is unavailable. Use the form or type a task query in the main input.",error:"Voice not captured. Check microphone permission or type instead."},
+    ta:{mic:"சந்திப்பை அல்லது பணிக் கேள்வியைப் பேசுங்கள்",stop:"கேட்பதை நிறுத்து",listen:"கேட்கிறேன்…",hint:"மீனா, தடுப்பூசி, 15 டிசம்பர் 2026 என உறுதி செய்த தேதியைச் சொல்லுங்கள். அல்லது: இந்த வாரம் என்ன செய்ய வேண்டும்?",missing:"பெயர், பணி வகை அல்லது உறுதி செய்த தேதி முழுமையாக இல்லை. சரிபார்த்து உள்ளிடவும். சந்திப்பு சேமிக்கப்படவில்லை.",check:"பெயர், பணி, தேதியைச் சரிபார்த்து சேர் அழுத்தவும். இன்னும் சேமிக்கப்படவில்லை.",net:"குரலுக்கு இணையம் தேவை. தட்டச்சு செய்யவும்.",unavailable:"குரல் வசதி இல்லை. படிவம் அல்லது தட்டச்சு வசதியைப் பயன்படுத்தவும்.",error:"குரல் கிடைக்கவில்லை. மைக் அனுமதியைச் சரிபார்க்கவும் அல்லது தட்டச்சு செய்யவும்."}
+  };
+  const t=()=>msg[isTamil()?"ta":"en"];
+  const b=document.createElement("button");b.id="dueMic";b.type="button";b.className="kr-care-button";form.append(b);
+  const status=document.createElement("p");status.id="dueHeard";status.setAttribute("role","status");form.append(status);
+  let recognition=null, listening=false;
+  function label(){b.textContent=listening?t().stop:t().mic;status.textContent=t().hint;}
+  function speak(text){status.textContent=text;try{if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=isTamil()?"ta-IN":"en-IN";speechSynthesis.speak(u);}}catch{}}
+  function handleVoice(raw){
+    const kind=queryKind(raw);
+    if(kind){speak(window.kuralCareQueries(kind));return;}
+    const d=parseDraft(raw);
+    $("carePerson").value="";$("carePerson").dispatchEvent(new Event("change"));
+    // Clear previous values so a failed recognition cannot accidentally reuse a date.
+    $("dueName").value=d.name||"";$("dueType").value=d.type||"";$("dueDate").value=d.date||"";
+    if(!d.name||!d.type||!d.date){speak(t().missing);return;}
+    speak(d.name+" · "+$("dueType").selectedOptions[0].textContent+" · "+d.date+". "+t().check);
+  }
+  b.onclick=()=>{
+    if(listening&&recognition){recognition.stop();return;}
+    if(!navigator.onLine){speak(t().net);return;}
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){speak(t().unavailable);return;}
+    try{
+      recognition=new SR();recognition.lang=isTamil()?"ta-IN":"en-IN";recognition.interimResults=false;
+      recognition.onstart=()=>{listening=true;b.textContent=t().stop;status.textContent=t().listen;};
+      recognition.onresult=e=>handleVoice(e.results[0][0].transcript);
+      recognition.onerror=()=>speak(t().error);
+      recognition.onend=()=>{listening=false;b.textContent=t().mic;};
+      recognition.start();
+    }catch{speak(t().error);}
+  };
+  $("lang").addEventListener("change",label);label();
+  // Main voice and typed field also accept exact read-only commands, but never
+  // intercept the original registration while a record is awaiting confirmation.
+  if(typeof handle==="function"){
+    const previous=handle;
+    handle=function(raw){
+      const kind=queryKind(raw);
+      if(kind && typeof pending!=="undefined" && !pending){
+        $("heard").textContent="“"+raw+"”";say(window.kuralCareQueries(kind));return;
       }
-    }
-    return -1;
-  }
-  function iso(d) {
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
-  function valid(y, m, d) {
-    var x = new Date(y, m, d);
-    return x.getFullYear() === y && x.getMonth() === m && x.getDate() === d ? x : null;
-  }
-
-  function parseDate(s) {
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    var m, r;
-
-    // 1) 01/11/2026, 1-11-26, 1.11.2026  (day first)
-    m = s.match(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{2,4})/);
-    if (m) {
-      var yy = +m[3]; if (yy < 100) yy += 2000;
-      r = valid(yy, +m[2] - 1, +m[1]);
-      if (r) return r;
-    }
-
-    // 2) "1 November 2026" / "1 நவம்பர்" (year optional)
-    m = s.match(/(\d{1,2})\s*(?:st|nd|rd|th)?\s*(?:of\s*)?([a-z\u0B80-\u0BFF]+)\s*,?\s*(\d{4})?/);
-    if (m && monthIndex(m[2]) !== -1) {
-      var y = m[3] ? +m[3] : today.getFullYear();
-      r = valid(y, monthIndex(m[2]), +m[1]);
-      if (r && !m[3] && r > today) r = valid(y - 1, monthIndex(m[2]), +m[1]);
-      if (r) return r;
-    }
-
-    // 3) relative: "6 weeks", "42 days", "2 months", "1 year", "6 வாரம்", "2 வயது"
-    var re = /(\d+(?:\.\d+)?)\s*(years?|yrs?|வருட[ம்ங்கள்]*|வயது|வயசு|months?|மாத[ம்ங்கள்]*|weeks?|வார[ம்ங்கள்]*|days?|நாள்[கள்]*|நாட்[கள்]*)/g;
-    var total = 0, found = false, k;
-    while ((k = re.exec(s))) {
-      var n = parseFloat(k[1]), u = k[2], mult = 1;
-      if (/^(year|yr|வருட|வயது|வயசு)/.test(u)) mult = 365;
-      else if (/^(month|மாத)/.test(u)) mult = 30.4;
-      else if (/^(week|வார)/.test(u)) mult = 7;
-      total += n * mult; found = true;
-    }
-    if (found) return new Date(today.getTime() - Math.round(total) * 864e5);
-    return null;
-  }
-
-  var STOP = /^(child|baby|boy|girl|pregnant|pregnancy|lactating|mother|mom|born|delivered|delivery|lmp|age|aged|old|week|weeks|day|days|month|months|year|years|dob|குழந்தை|கர்ப்பிணி|கர்ப்பம்|தாய்|பிறந்த|பிரசவம்|வாரம்|நாள்|மாதம்|வயது|வயசு)/;
-  function parseName(s) {
-    var words = s.replace(/[,.;]/g, " ").split(/\s+/).filter(Boolean), out = [];
-    for (var i = 0; i < words.length; i++) {
-      if (/\d/.test(words[i]) || STOP.test(words[i]) || monthIndex(words[i]) !== -1) break;
-      out.push(words[i]);
-    }
-    var name = out.join(" ");
-    return name.replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
-  }
-  function parseType(s) {
-    if (/pregnan|கர்ப்ப|lmp/.test(s)) return "pregnant";
-    if (/lactat|mother|deliver|பால்|தாய்|பிரசவ/.test(s)) return "lactating";
-    return "child";
-  }
-
-  // ---- UI ----
-  var btn = document.createElement("button");
-  btn.type = "button"; btn.className = "pill"; btn.id = "dueMic";
-  form.appendChild(btn);
-
-  var status = document.createElement("p");
-  status.id = "dueHeard"; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
-  form.parentNode.insertBefore(status, form.nextSibling);
-
-  var rec = null, listening = false;
-  function label() {
-    btn.textContent = listening ? t().stop : t().mic;
-    if (!listening && !status.textContent) status.textContent = t().hint;
-  }
-
-  function speak(text) {
-    try {
-      if (!window.speechSynthesis) return;
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text); u.lang = t().tts;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-
-  function handle(raw) {
-    var s = norm(raw);
-    var name = parseName(raw.replace(/[௦-௯]/g, function (c) { return TD.indexOf(c); }));
-    var type = parseType(s), date = parseDate(s), msg = t().heard + raw + "\n";
-
-    if (name) $("dueName").value = name;
-    $("dueType").value = type;
-    $("dueType").dispatchEvent(new Event("change"));
-    if (date) $("dueDate").value = iso(date);
-
-    var miss = (name ? "" : t().noName) + (date ? "" : t().noDate);
-    status.style.whiteSpace = "pre-line";
-    status.textContent = msg + (miss || (name + " – " + t().types[type] + " – " + iso(date) + ". " + t().ok));
-    speak(miss || (name + ", " + t().types[type] + ", " + iso(date) + ". " + t().ok));
-  }
-
-  function start() {
-    if (!SR) { status.textContent = t().nosr; return; }
-    rec = new SR();
-    rec.lang = t().rec; rec.interimResults = false; rec.maxAlternatives = 1;
-    var got = false;
-    rec.onresult = function (e) { got = true; handle(e.results[0][0].transcript); };
-    rec.onerror = function (e) {
-      status.textContent = (e.error === "not-allowed" || e.error === "service-not-allowed") ? t().denied : t().none;
+      return previous(raw);
     };
-    rec.onend = function () {
-      listening = false; label();
-      if (!got && status.textContent === t().listen) status.textContent = t().none;
-    };
-    try { rec.start(); listening = true; status.style.whiteSpace = ""; status.textContent = t().listen; label(); }
-    catch (e) { listening = false; label(); }
   }
-
-  btn.addEventListener("click", function () {
-    if (listening && rec) { rec.stop(); return; }
-    start();
-  });
-  if ($("lang")) $("lang").addEventListener("change", function () { status.textContent = ""; label(); });
-  if (!SR) btn.disabled = false; // still clickable to show the "not supported" message
-  label();
 })();

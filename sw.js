@@ -1,4 +1,4 @@
-const CACHE = "kural-v9-voice";
+const CACHE = "kural-v10-care-loop";
 const FILES = ["./", "index.html", "style.css", "parser.js", "growth.js", "who-tables.js", "app.js", "offline.js", "manifest.json", "icon-192.png", "icon-512.png", "due.js", "due-voice.js"];
 
 self.addEventListener("install", e => {
@@ -15,3 +15,4 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).catch(() => caches.match("index.html"))));
 });
+
