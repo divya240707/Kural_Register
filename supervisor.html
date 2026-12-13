@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kural Register · Demo Supervisor</title><link rel="stylesheet" href="/style.css"><style>
+body{background:#f2f6f3;color:#14281e;margin:0;font-family:system-ui,sans-serif} .dash{display:block;max-width:1050px;margin:24px auto;padding:20px} .box{background:white;border:1px solid #c3d1c6;border-radius:16px;padding:20px;margin:16px 0} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px} .tile{background:#f2f6f3;border-radius:10px;padding:16px}.tile strong{font-size:28px;display:block}.scroll{overflow:auto} table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:12px;border-bottom:1px solid #dce6df} input{min-height:40px;padding:8px;border:1px solid #b9c9bf;border-radius:8px} button{margin:8px} #status{color:#496052}
+</style></head><body>
+<main class="dash"><a href="/">← Kural Register</a><h1>Supervisor dashboard / மேற்பார்வையாளர் பலகை</h1><p>Fictional screening demonstrations only. These are screening records, not unique children, verified referrals or diagnoses.</p>
+<section class="box"><label for="token">Demo access code</label> <input type="password" id="token" autocomplete="off"><button class="pill" id="load">Load / refresh</button><button class="pill" id="clear">Lock</button><p id="status" role="status">Enter demo code to view records.</p></section>
+<section id="results" hidden class="box"><div class="grid" id="stats"></div><div class="scroll"><table><thead><tr><th>Demo case</th><th>Age (mo)</th><th>Weight (kg)</th><th>Size (cm)</th><th>Screening</th><th>Date</th></tr></thead><tbody id="rows"></tbody></table></div></section></main>
+<script>
+const $=id=>document.getElementById(id);
+const labels={severe:"Possible severe",moderate:"Possible moderate",review:"Needs review",incomplete:"Incomplete",none:"No acute flag recorded"};
+let generation=0;
+function lock(){generation++;$("token").value="";$("results").hidden=true;$("rows").replaceChildren();$("stats").replaceChildren();$("status").textContent="Locked.";}
+$("clear").onclick=lock;
+$("load").onclick=async()=>{
+  if(!$("token").value){lock();$("status").textContent="Enter demo code.";return;}
+  const n=++generation;$("results").hidden=true;$("rows").replaceChildren();$("stats").replaceChildren();$("status").textContent="Loading…";
+  try{
+    const r=await fetch("/api/entries",{cache:"no-store",headers:{"Authorization":"Bearer "+$("token").value}});
+    if(!r.ok)throw Error("request");
+    const {records}=await r.json();if(n!==generation)return;
+    const counts=[["Records",records.length],["Possible severe",records.filter(x=>x.screening==="severe").length],["Possible moderate",records.filter(x=>x.screening==="moderate").length],["Review / incomplete",records.filter(x=>["review","incomplete"].includes(x.screening)).length]];
+    for(const [name,value] of counts){const tile=document.createElement("div"),s=document.createElement("strong"),l=document.createElement("span");tile.className="tile";s.textContent=value;l.textContent=name;tile.append(s,l);$("stats").append(tile);}
+    for(const rec of records){const tr=document.createElement("tr");for(const val of ["Demo "+rec.id.slice(0,8),rec.age,rec.weight,rec.height,labels[rec.screening]||"Unknown",rec.date]){const td=document.createElement("td");td.textContent=val;tr.append(td);}$("rows").append(tr);}
+    $("results").hidden=false;$("status").textContent="Loaded "+records.length+" demo records (up to 500).";
+  }catch{if(n===generation)$("status").textContent="Unable to load. Check your access code and server connection.";}
+};
+</script></body></html>

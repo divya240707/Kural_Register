@@ -27,3 +27,15 @@ Only fictional records should be used in the hackathon demo. Browser-local stora
 node test.js
 ```
 These are code regression checks, not a clinical validation study.
+
+## Optional Render demo backend
+The static GitHub Pages and offline-first local workflow remain independent. On the Node server, enter a **fictional** child name starting with `Demo ` (e.g. Demo Nilan). Complete the usual screening, then choose the record in Demo cloud handoff, confirm fictional data and explicitly upload with the demo access code. The supervisor dashboard at `/supervisor` reads the demo SQLite database only with that code.
+
+Only a random case ID, age, weight, size, screening flag and date are sent. Names, notes, transcripts and care-loop details are not sent. No automatic upload, download, deletion or cloud merge occurs; CSV export still means local export. Local deletion does not delete a previously uploaded example. This is a demonstration-only upload, not a production health-data system.
+
+Local server (Node 22.13+):
+```powershell
+$env:KURAL_DEMO_TOKEN = "REPLACE_WITH_YOUR_OWN_RANDOM_24_PLUS_CHARACTER_CODE"
+node server.js
+```
+Use http://localhost:8080 and http://localhost:8080/supervisor. Render: use a Docker Web Service from this repository, set the secret environment variable KURAL_DEMO_TOKEN (minimum 24 characters), and health check path /api/health. Never commit the actual secret. The SQLite demo database is **ephemeral** on a free Render service; for durable storage a properly configured disk or external database is required. Use fictional records only.

@@ -2,3 +2,10 @@ data/
 phase1_backup_*/
 phase2_backup_*/
 *.csv
+careloop_backup_*/
+cloud_demo_backup_*/
+upgrade_kural_*.py
+.env
+.env.*
+*.db
+*.db-*

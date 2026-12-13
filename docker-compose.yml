@@ -2,4 +2,11 @@ services:
   web:
     build: .
     ports:
-      - "8080:80"
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      KURAL_DEMO_TOKEN: "${KURAL_DEMO_TOKEN:?Set KURAL_DEMO_TOKEN before starting}"
+    volumes:
+      - kural-demo-data:/app/data
+volumes:
+  kural-demo-data:
