@@ -1,4 +1,22 @@
 # Kural Register — Tamil-first nutrition screening and care follow-up
+
+## Live Demonstration
+
+**Project:** Kural Register (குரல் பதிவேடு)
+**Team:** Team Maximus
+
+- [Live Application](https://kural-register.onrender.com/)
+- [Supervisor Dashboard](https://kural-register.onrender.com/supervisor)
+- [Backup Application](https://divya240707.github.io/Kural_Register/)
+
+Kural Register transforms Tamil voice input into structured
+Anganwadi records, supports nutrition risk screening, facilitates
+referral follow-up, and enables protected cloud demonstration
+of worker-to-supervisor reporting.
+
+Built using JavaScript, Web Speech API, WHO growth references,
+Progressive Web App technology, Node.js, SQLite and Docker.
+
 A hackathon prototype designed for Anganwadi workflows. No official integration or clinical validation is claimed.
 
 ## Run
