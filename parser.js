@@ -1,6 +1,6 @@
 const TAMIL_DIGITS = "௦௧௨௩௪௫௬௭௮௯";
 const WORDS = {
-  zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,
+  zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,
   "பூஜ்ஜியம்":0,"சுழியம்":0,
   "ஒன்று":1,"ஒன்னு":1,"ஒண்ணு":1,
   "இரண்டு":2,"ரெண்டு":2,
@@ -16,7 +16,7 @@ const WORDS = {
   "பன்னிரண்டு":12,"பன்னிரெண்டு":12,
   "பதிமூன்று":13,"பதின்மூன்று":13,
   "பதினான்கு":14,"பதிநான்கு":14,
-  "பதினைந்து":15,"பதினஞ்சு":15,
+  "பதினைந்து":15,"பதினஞ்சு":15,"பதிமூணு":13,"பதினொண்ணு":11,"பன்னெண்டு":12,"பதினாலு":14,"பத்தொம்பது":19,
   "பதினாறு":16,
   "பதினேழு":17,
   "பதினெட்டு":18,
@@ -58,6 +58,7 @@ function toDigits(text) {
   const t = text.toLowerCase()
     .replace(/[௦-௯]/g, c => TAMIL_DIGITS.indexOf(c))
     .replace(/[-,;!?]/g, " ")
+    .replace(/\bone hundred\b/g, "hundred")
     .replace(/\.(?=\s|$)/g, " ")
     .replace(/புள்ளி|\bpoint\b/g, " . ")
     .replace(/\s+/g, " ")
@@ -77,7 +78,7 @@ function toDigits(text) {
 const TAPE = { red: 11, yellow: 12, green: 13 };
 const COLOURS = [[/red|சிவப்பு/, "red"], [/yellow|மஞ்சள்/, "yellow"], [/green|பச்சை/, "green"]];
 const ARM = "(?:\\bmuac\\b|\\barm\\b|\\btape\\b|கை சுற்றளவு)";
-const NAME_NOISE = /\b(age|weight|wt|height|ht|length)\b|வயது|எடை|உயரம்/g;
+const NAME_NOISE = /\b(age|weight|wt|height|ht|length|name|child|baby|is|was|has|and|with|aged|old)\b|வயது|எடை|உயரம்|பெயர்|குழந்தை/g;
 const SEX_WORDS = /\b(boy|male|girl|female)\b|ஆண்(?!டு)|பெண்(?!டு)/g;
 
 function sexFrom(s) {
@@ -130,10 +131,10 @@ function takeAge(state) {
 
 function parseEntry(text) {
   const { arm, rest } = takeArm(toDigits(text));
-  const name = rest.replace(SEX_WORDS, " ").replace(NAME_NOISE, " ").split(/\d/)[0].replace(/[,.]/g, " ").trim().split(/\s+/).slice(0, 2).join(" ");
+  const name = rest.replace(SEX_WORDS, " ").replace(NAME_NOISE, " ").split(/\d/)[0].replace(/[,.]/g, " ").trim().split(/\s+/).slice(0, 4).join(" ");
   const state = { s: rest };
   const out = {
-    name: name ? name.replace(/^./, c => c.toUpperCase()) : null,
+    name: name ? name.replace(/(^|\s)(\S)/g, (m, space, ch) => space + ch.toUpperCase()) : null,
     sex: sexFrom(rest),
     age: takeAge(state),
     weight: take(state, UNITS.weight),
